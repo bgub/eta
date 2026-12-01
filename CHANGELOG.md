@@ -1,5 +1,12 @@
 # Changelog
 
+## [4.6.1](https://github.com/bgub/eta/compare/v4.6.0...v4.6.1) (2026-12-01)
+
+
+### Bug Fixes
+
+* isolate layout block overrides from render data ([#378](https://github.com/bgub/eta/issues/378)) ([a4943fc](https://github.com/bgub/eta/commit/a4943fc846c2c778971aa6f32c74df82054803ff))
+
 ## [4.6.0](https://github.com/bgub/eta/compare/v4.5.1...v4.6.0) (2026-04-25)
 
 
