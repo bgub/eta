@@ -34,25 +34,28 @@ let __eta = {res: "", e: this.config.escapeFunction, f: this.config.filterFuncti
 function layout(path, data) {
   __eta.layout = path;
   __eta.layoutData = data;
-}${config.debug ? "try {" : ""}${
-    config.useWith ? "with(" + config.varName + "||{}){" : ""
-  }
+}
 
 function ${config.outputFunctionName}(s){__eta.res+=s;}
 function capture(fn){const s=__eta.res;__eta.res='';try{fn();return __eta.res}finally{__eta.res=s;}}
 async function captureAsync(fn){const s=__eta.res;__eta.res='';try{await fn();return __eta.res}finally{__eta.res=s;}}
 function block(name,fn){if(__eta.layout){if(fn){__eta.blocks[name]=capture(fn);}return '';}const b=options?.blocks;if(b&&Object.hasOwn(b,name)){return b[name];}return fn?capture(fn):'';}
 async function blockAsync(name,fn){if(__eta.layout){if(fn){__eta.blocks[name]=await captureAsync(fn);}return '';}const b=options?.blocks;if(b&&Object.hasOwn(b,name)){return b[name];}return fn?await captureAsync(fn):'';}
-
+${config.debug ? "try {" : ""}${
+  // Only the template body runs inside with(). Helpers and the layout call
+  // are generated outside it so render data can't shadow internal names
+  // like options or __eta that they depend on.
+  config.useWith ? "with(" + config.varName + "||{}){" : ""
+}
 ${compileBody.call(this, buffer)}
-if (__eta.layout) {
+${config.useWith ? "}" : ""}if (__eta.layout) {
   __eta.res = ${
     isAsync ? "await this.renderAsync" : "this.render"
   } (__eta.layout, {...${
     config.varName
   }, body: __eta.res, ...__eta.layoutData}, {...options, blocks: __eta.blocks});
 }
-${config.useWith ? "}" : ""}${
+${
   config.debug
     ? "} catch (e) { this.RuntimeErr(e, __eta.templateStr, __eta.line, options.filepath) }"
     : ""

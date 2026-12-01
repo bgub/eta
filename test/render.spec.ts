@@ -720,3 +720,35 @@ describe("capture", () => {
     expect(res).toEqual("still works");
   });
 });
+
+describe("block overrides with useWith", () => {
+  const eta = new Eta({ useWith: true });
+  const data = JSON.parse(
+    '{"options":{"blocks":{"title":"<script>bad()</script>"}},"__blocks":{"title":"<script>bad()</script>"}}',
+  );
+
+  it("does not resolve block overrides through render data", () => {
+    expect(
+      eta.renderString(`<%~ block('title', () => { %>default<% }) %>`, data),
+    ).toBe("default");
+  });
+
+  it("does not resolve async block overrides through render data", async () => {
+    expect(
+      await eta.renderStringAsync(
+        `<%~ await blockAsync('title', async () => { %>default<% }) %>`,
+        data,
+      ),
+    ).toBe("default");
+  });
+
+  it("still passes layout blocks and exposes data to the template", () => {
+    eta.loadTemplate("@with-layout", `<%~ block('title') %>|<%= options.x %>`);
+    expect(
+      eta.renderString(
+        `<% layout('@with-layout') %><% block('title', () => { %><b><%= name %></b><% }) %>`,
+        { name: "<Ada>", options: { x: 1, blocks: { title: "bad" } } },
+      ),
+    ).toBe("<b>&lt;Ada&gt;</b>|1");
+  });
+});
