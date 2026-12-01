@@ -85,3 +85,19 @@ describe("Config Tests", () => {
     expect(eta.config.tags).toEqual(["{{", "}}"]);
   });
 });
+
+describe("config hardening", () => {
+  it("does not read views from Object.prototype", () => {
+    const proto = Object.prototype as Record<string, unknown>;
+    proto.views = "/tmp";
+    try {
+      const eta = new Eta();
+      expect(eta.config.views).toBeUndefined();
+      expect(() => eta.render("./missing", {})).toThrow(
+        "Views directory is not defined",
+      );
+    } finally {
+      delete proto.views;
+    }
+  });
+});

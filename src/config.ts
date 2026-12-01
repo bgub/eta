@@ -109,6 +109,8 @@ const defaultConfig: EtaConfig = {
   tags: ["<%", "%>"],
   useWith: false,
   varName: "it",
+  // Own key so a polluted Object.prototype.views can't redirect template lookup
+  views: undefined,
   defaultExtension: ".eta",
 };
 
