@@ -4,6 +4,11 @@ on:
   push:
     branches: [main] # updates/opens the release PR when commits land on main
   workflow_dispatch:
+    inputs:
+      publish_tag:
+        description: "Publish an existing release tag (e.g. v4.6.1) if its publish failed"
+        required: false
+        type: string
 
 permissions:
   contents: write
@@ -27,10 +32,12 @@ jobs:
 
   publish:
     needs: release-please
-    if: needs.release-please.outputs.release_created == 'true'
+    if: needs.release-please.outputs.release_created == 'true' || (github.event_name == 'workflow_dispatch' && inputs.publish_tag != '')
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.publish_tag || github.sha }}
 
       - uses: pnpm/action-setup@v4
         with:
@@ -38,11 +45,11 @@ jobs:
 
       - uses: actions/setup-node@v4
         with:
-          node-version: "20"
+          node-version: "24"
           cache: "pnpm"
           registry-url: "https://registry.npmjs.org"
 
-      - run: npm install -g npm@latest
+      - run: npm install -g npm@11
 
       - run: pnpm install --frozen-lockfile
 
