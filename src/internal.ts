@@ -69,7 +69,11 @@ export class Eta {
   }
 
   withConfig(customConfig: Partial<EtaConfig>): this & { config: EtaConfig } {
-    return { ...this, config: { ...this.config, ...customConfig } };
+    return Object.assign(
+      Object.create(Object.getPrototypeOf(this)) as this,
+      this,
+      { config: { ...this.config, ...customConfig } },
+    );
   }
 
   loadTemplate(
