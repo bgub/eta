@@ -57,7 +57,7 @@ ${config.useWith ? "}" : ""}if (__eta.layout) {
 }
 ${
   config.debug
-    ? "} catch (e) { this.RuntimeErr(e, __eta.templateStr, __eta.line, options.filepath) }"
+    ? "} catch (e) { this.RuntimeErr(e, __eta.templateStr, __eta.line, options?.filepath) }"
     : ""
 }
 return __eta.res;

@@ -66,6 +66,37 @@ describe("RuntimeErr", () => {
 undefinedVariable is not defined`);
     }
   });
+
+  it("reports runtime errors when compiled function is called without options", async () => {
+    const debugEta = new Eta({ debug: true });
+    const syncFn = debugEta.compile("<% throw new Error('boom') %>");
+
+    let syncError: unknown;
+    try {
+      syncFn.call(debugEta, {});
+    } catch (ex) {
+      syncError = ex;
+    }
+
+    expect(syncError).toBeInstanceOf(EtaRuntimeError);
+    expect((syncError as EtaRuntimeError).message).toContain("line 1");
+    expect((syncError as EtaRuntimeError).message).toContain("boom");
+
+    const asyncFn = debugEta.compile("<% throw new Error('async boom') %>", {
+      async: true,
+    });
+
+    let asyncError: unknown;
+    try {
+      await asyncFn.call(debugEta, {});
+    } catch (ex) {
+      asyncError = ex;
+    }
+
+    expect(asyncError).toBeInstanceOf(EtaRuntimeError);
+    expect((asyncError as EtaRuntimeError).message).toContain("line 1");
+    expect((asyncError as EtaRuntimeError).message).toContain("async boom");
+  });
 });
 
 describe("EtaFileResolutionError", () => {
