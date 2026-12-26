@@ -1,5 +1,12 @@
 # Changelog
 
+## [4.6.2](https://github.com/bgub/eta/compare/v4.6.1...v4.6.2) (2026-12-26)
+
+
+### Bug Fixes
+
+* scope compiled file caches to each Eta configuration ([#384](https://github.com/bgub/eta/issues/384)) ([052fbfa](https://github.com/bgub/eta/commit/052fbfa77dde05a0c0fd69a4eef3e05557288930))
+
 ## [4.6.1](https://github.com/bgub/eta/compare/v4.6.0...v4.6.1) (2026-12-01)
 
 
