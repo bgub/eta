@@ -30,3 +30,22 @@ describe("Config Tests", () => {
     expect(Container.get("eight")).toEqual(8);
   });
 });
+
+describe("configuration-specific caches", () => {
+  it("shares registrations but only removes files from the current cache", () => {
+    const first = new Cacher<string>({});
+    first.cacheFile("page", "one");
+    const second = first.fork();
+    expect(second.get("page")).toBeUndefined();
+    second.cacheFile("page", "two");
+    first.remove("page");
+    expect(first.get("page")).toBeUndefined();
+    expect(second.get("page")).toBe("two");
+
+    first.load({ "@name": "shared" });
+    expect(second.get("@name")).toBe("shared");
+    second.reset();
+    expect(first.get("@name")).toBeUndefined();
+    expect(second.get("page")).toBeUndefined();
+  });
+});

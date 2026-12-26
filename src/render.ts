@@ -28,7 +28,7 @@ function handleCache(
 
       const templateFn = this.compile(templateString, options);
 
-      if (this.config.cache) templateStore.define(templatePath, templateFn);
+      if (this.config.cache) templateStore.cacheFile(templatePath, templateFn);
 
       return templateFn;
     }
