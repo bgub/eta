@@ -70,7 +70,10 @@ export function resolvePath(
     resolvedFilePath = path.join(views, templatePath);
   }
 
-  if (dirIsChild(views, resolvedFilePath)) {
+  if (
+    dirIsChild(views, resolvedFilePath) &&
+    dirIsChild(resolveRealPath(views), resolveRealPath(resolvedFilePath))
+  ) {
     // add resolved path to the cache
     if (baseFilePath && this.config.cacheFilepaths) {
       this.filepathCache[cacheIndex] = resolvedFilePath;
@@ -84,9 +87,74 @@ export function resolvePath(
   }
 }
 
+const MAX_SYMLINK_DEPTH = 40;
+
+function resolveRealPath(targetPath: string): string {
+  const missingSegments: string[] = [];
+  let current = path.resolve(targetPath);
+  let symlinkDepth = 0;
+
+  while (true) {
+    try {
+      const realCurrent = fs.realpathSync(current);
+      return missingSegments.length > 0
+        ? path.join(realCurrent, ...missingSegments.reverse())
+        : realCurrent;
+    } catch (err: unknown) {
+      const code =
+        err && typeof err === "object" && "code" in err
+          ? (err as { code?: unknown }).code
+          : undefined;
+
+      if (code !== "ENOENT" && code !== "ENOTDIR") {
+        throw err;
+      }
+
+      if (code === "ENOENT") {
+        try {
+          if (fs.lstatSync(current).isSymbolicLink()) {
+            if (++symlinkDepth > MAX_SYMLINK_DEPTH) {
+              throw new EtaFileResolutionError(
+                `Too many symbolic links while resolving '${targetPath}'`,
+              );
+            }
+            const linkTarget = fs.readlinkSync(current);
+            const linkDir = fs.realpathSync(path.dirname(current));
+            current = path.resolve(linkDir, linkTarget);
+            continue;
+          }
+        } catch (lstatErr: unknown) {
+          const lstatCode =
+            lstatErr && typeof lstatErr === "object" && "code" in lstatErr
+              ? (lstatErr as { code?: unknown }).code
+              : undefined;
+          if (lstatCode !== "ENOENT" && lstatCode !== "ENOTDIR") {
+            throw lstatErr;
+          }
+        }
+      }
+
+      const parent = path.dirname(current);
+      if (parent === current) {
+        return missingSegments.length > 0
+          ? path.join(current, ...missingSegments.reverse())
+          : current;
+      }
+
+      missingSegments.push(path.basename(current));
+      current = parent;
+    }
+  }
+}
+
 function dirIsChild(parent: string, dir: string) {
   const relative = path.relative(parent, dir);
-  return relative && !relative.startsWith("..") && !path.isAbsolute(relative);
+  return (
+    Boolean(relative) &&
+    relative !== ".." &&
+    !relative.startsWith(`..${path.sep}`) &&
+    !path.isAbsolute(relative)
+  );
 }
 
 const absolutePathRegExp = /^\\|^\//;
