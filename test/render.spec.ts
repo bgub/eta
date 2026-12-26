@@ -1,5 +1,5 @@
 import path from "node:path";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import { Eta } from "../src/index";
 
@@ -750,5 +750,59 @@ describe("block overrides with useWith", () => {
         { name: "<Ada>", options: { x: 1, blocks: { title: "bad" } } },
       ),
     ).toBe("<b>&lt;Ada&gt;</b>|1");
+  });
+});
+
+describe("configuration-specific file caches", () => {
+  const views = path.join(__dirname, "templates");
+  const data = { name: "A & B" };
+
+  describe.each(["render", "renderAsync"] as const)("%s", (method) => {
+    it.each([true, false])(
+      "caches each configuration independently (base first: %s)",
+      async (baseFirst) => {
+        const base = new Eta({ views, cache: true });
+        const read = vi.spyOn(base, "readFile");
+        const plain = base.withConfig({ autoEscape: false });
+        const order = baseFirst ? [base, plain] : [plain, base];
+
+        for (const eta of [...order, ...order]) {
+          expect(await eta[method]("simple", data)).toBe(
+            eta === base ? "Hi A &amp; B" : "Hi A & B",
+          );
+        }
+        expect(read).toHaveBeenCalledTimes(2);
+      },
+    );
+
+    it("applies configure to previously cached files", async () => {
+      const eta = new Eta({ views, cache: true });
+      expect(await eta[method]("simple", data)).toBe("Hi A &amp; B");
+      eta.configure({ autoEscape: false });
+      expect(await eta[method]("simple", data)).toBe("Hi A & B");
+    });
+  });
+
+  it("keeps explicitly registered templates available across configurations", () => {
+    const base = new Eta({ views, cache: true });
+    base.loadTemplate("@label", "Label");
+    const derived = base.withConfig({ debug: true });
+    base.loadTemplate(path.join(views, "virtual.eta"), "Virtual");
+    base.configure({ debug: false });
+    for (const eta of [base, derived]) {
+      expect(eta.render("@label", {})).toBe("Label");
+      expect(eta.render("virtual", {})).toBe("Virtual");
+    }
+  });
+
+  it("resolves includes with the current default extension", () => {
+    const base = new Eta({ views, cache: true });
+    base.readFile = (file) => path.basename(file);
+    const meta = { filepath: path.join(views, "parent.eta") };
+    expect(base.render("child", {}, meta)).toBe("child.eta");
+    const derived = base.withConfig({ defaultExtension: ".txt" });
+    expect(derived.render("child", {}, meta)).toBe("child.txt");
+    base.configure({ defaultExtension: ".html" });
+    expect(base.render("child", {}, meta)).toBe("child.html");
   });
 });

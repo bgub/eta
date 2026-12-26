@@ -66,10 +66,19 @@ export class Eta {
 
   configure(customConfig: Partial<EtaConfig>) {
     this.config = { ...this.config, ...customConfig };
+    this.filepathCache = {};
+    this.templatesSync.clearFiles();
+    this.templatesAsync.clearFiles();
   }
 
   withConfig(customConfig: Partial<EtaConfig>): this & { config: EtaConfig } {
-    return { ...this, config: { ...this.config, ...customConfig } };
+    return {
+      ...this,
+      config: { ...this.config, ...customConfig },
+      filepathCache: {},
+      templatesSync: this.templatesSync.fork(),
+      templatesAsync: this.templatesAsync.fork(),
+    };
   }
 
   loadTemplate(
